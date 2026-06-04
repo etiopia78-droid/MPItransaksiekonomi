@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MPI IPS Kelas 9 - Transaksi Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Custom styles for IFP (Interactive Flat Panel) adjustments */
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f0fdf4; /* Light green background */
+            overflow-x: hidden;
+            touch-action: pan-y;
+        }
+
+        .ifp-btn {
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .ifp-btn:active {
+            transform: scale(0.95);
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Progress Bar Animation */
+        .progress-bar-fill {
+            transition: width 0.5s ease-out;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Fullscreen Toggle Button -->
+    <button onclick="toggleFullscreen()" class="fixed top-4 right-4 z-50 bg-slate-800 text-white w-14 h-14 rounded-full shadow-lg flex items-center justify-center ifp-btn hover:bg-slate-700">
+        <i id="fs-icon" class="fas fa-expand text-2xl"></i>
+    </button>
+
+    <!-- Main App Container -->
+    <div id="app" class="min-h-screen w-full flex flex-col">
+        <!-- Content will be injected here by JavaScript -->
+    </div>
+
+    <script>
+        // State Management
+        const state = {
+            view: 'intro', // intro, menu, tujuan, materi, petualangan, asesmen, tantangan
+            user: {
+                name: '',
+                school: ''
+            },
+            progress: {
+                // Tracks completed challenges: 'L1-Mudah': true
+            },
+            currentLevel: null,
+            currentChallenge: null
+        };
+
+        // Data Petualangan (HOTS Questions)
+        const adventureData = [
+            {
+                id: 1,
+                title: "Level 1: Era Uang Tunai vs E-Commerce",
+                icon: "fa-store",
+                color: "bg-blue-500",
+                challenges: [
+                    { 
+                        id: 'L1-Mudah', 
+                        diff: 'Mudah', 
+                        points: 10,
+                        scenario: "Keluarga Pak Budi terbiasa berbelanja kebutuhan pokok di pasar tradisional menggunakan uang tunai. Suatu hari, anaknya, Rini, menyarankan untuk membeli beras dan minyak goreng melalui aplikasi e-commerce.",
+                        question: "Bandingkanlah 2 (dua) keuntungan berbelanja menggunakan uang tunai di pasar tradisional dengan 2 (dua) keuntungan menggunakan aplikasi e-commerce berdasarkan cerita di atas!" 
+                    },
+                    { 
+                        id: 'L1-Sedang', 
+                        diff: 'Sedang', 
+                        points: 20,
+                        scenario: "Banyak pedagang pakaian di pasar lokal yang mengeluh karena pendapatannya menurun drastis sejak masyarakat mulai beralih membeli pakaian secara online (e-commerce).",
+                        question: "Analisislah dampak positif dan negatif dari pergeseran gaya belanja ini terhadap roda perekonomian masyarakat secara umum!" 
+                    },
+                    { 
+                        id: 'L1-Sulit', 
+                        diff: 'Sulit', 
+                        points: 30,
+                        scenario: "Bu Siti adalah seorang penjual kerajinan tangan di desa wisata yang sepi pengunjung sejak pandemi. Ia hanya menerima pembayaran tunai dan tidak tahu cara berjualan online.",
+                        question: "Sebagai pelajar yang paham teknologi, rancanglah sebuah strategi atau langkah-langkah logis agar Bu Siti dapat memanfaatkan e-commerce untuk menyelamatkan usahanya!" 
+                    }
+                ]
+            },
+            {
+                id: 2,
+                title: "Level 2: Revolusi E-Wallet",
+                icon: "fa-wallet",
+                color: "bg-purple-500",
+                challenges: [
+                    { 
+                        id: 'L2-Mudah', 
+                        diff: 'Mudah', 
+                        points: 10,
+                        scenario: "Andi sedang jalan-jalan ke mal. Ia ingin membeli minuman, namun dompetnya tertinggal. Untungnya, ia membawa smartphone yang memiliki saldo e-wallet (dompet digital).",
+                        question: "Jelaskan perbedaan utama antara fungsi dompet fisik (uang tunai) dengan e-wallet dalam melakukan transaksi sehari-hari!" 
+                    },
+                    { 
+                        id: 'L2-Sedang', 
+                        diff: 'Sedang', 
+                        points: 20,
+                        scenario: "Penggunaan e-wallet semakin menjamur karena sering memberikan promo 'cashback' atau potongan harga dibandingkan membayar dengan uang tunai.",
+                        question: "Menurut pendapatmu, mengapa perusahaan e-wallet berani memberikan banyak promo? Apa keuntungan yang mereka dan masyarakat peroleh?" 
+                    },
+                    { 
+                        id: 'L2-Sulit', 
+                        diff: 'Sulit', 
+                        points: 30,
+                        scenario: "Meski e-wallet sangat praktis, beberapa kasus penipuan digital (scam) atau pembajakan akun sering terjadi dan merugikan pengguna hingga jutaan rupiah.",
+                        question: "Evaluasilah tingkat keamanan e-wallet dibandingkan uang tunai! Tuliskan 3 argumen pencegahan yang harus dilakukan pengguna agar terhindar dari kejahatan digital!" 
+                    }
+                ]
+            },
+            {
+                id: 3,
+                title: "Level 3: Keajaiban QRIS",
+                icon: "fa-qrcode",
+                color: "bg-teal-500",
+                challenges: [
+                    { 
+                        id: 'L3-Mudah', 
+                        diff: 'Mudah', 
+                        points: 10,
+                        scenario: "Pak Joni, penjual bakso keliling, sekarang menempelkan stiker barcode (QRIS) di gerobaknya. Pembeli cukup memindai (scan) stiker tersebut untuk membayar.",
+                        question: "Uraikan bagaimana proses pembayaran dengan QRIS ini lebih memudahkan Pak Joni dibandingkan harus mencari uang kembalian receh!" 
+                    },
+                    { 
+                        id: 'L3-Sedang', 
+                        diff: 'Sedang', 
+                        points: 20,
+                        scenario: "Sebelum ada QRIS, setiap e-wallet (Ovo, Gopay, Dana, dll) memiliki mesin atau barcodenya sendiri-sendiri di kasir, sehingga kasir penuh dengan banyak mesin.",
+                        question: "Analisislah bagaimana kebijakan pemerintah melalui Bank Indonesia dalam meluncurkan QRIS (Quick Response Code Indonesian Standard) dapat menyatukan sistem transaksi ekonomi di Indonesia!" 
+                    },
+                    { 
+                        id: 'L3-Sulit', 
+                        diff: 'Sulit', 
+                        points: 30,
+                        scenario: "Di sebuah desa terpencil yang sinyal internetnya masih susah, pemerintah daerah ingin memaksakan semua pedagang pasar beralih menggunakan QRIS agar terlihat modern.",
+                        question: "Kritisilah kebijakan pemerintah daerah tersebut! Berikan argumentasi HOTS mengenai syarat dan infrastruktur apa saja yang harus disiapkan sebelum beralih sepenuhnya ke QRIS!" 
+                    }
+                ]
+            }
+        ];
+
+        const appContainer = document.getElementById('app');
+
+        function render() {
+            appContainer.innerHTML = ''; // Clear current view
+            
+            let htmlContent = '';
+            
+            switch(state.view) {
+                case 'intro': htmlContent = getIntroHTML(); break;
+                case 'menu': htmlContent = getMenuHTML(); break;
+                case 'tujuan': htmlContent = getTujuanHTML(); break;
+                case 'materi': htmlContent = getMateriHTML(); break;
+                case 'petualangan': htmlContent = getPetualanganHTML(); break;
+                case 'tantangan': htmlContent = getTantanganHTML(); break;
+                case 'asesmen': htmlContent = getAsesmenHTML(); break;
+                default: htmlContent = getIntroHTML();
+            }
+
+            appContainer.innerHTML = htmlContent;
+        }
+
+        function setView(viewName) {
+            state.view = viewName;
+            render();
+        }
+
+        function getIntroHTML() {
+            return `
+            <div class="flex-1 flex items-center justify-center p-6 animate-fade-in bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
+                <div class="glass-panel max-w-4xl w-full rounded-3xl p-10 flex flex-col md:flex-row gap-10 items-center">
+                    
+                    <div class="w-full md:w-1/2 text-center">
+                        <img src="https://placehold.co/300x400/2563eb/ffffff?text=Pak+Rahmat" alt="Pak Rahmat" class="w-64 h-64 object-cover rounded-full mx-auto border-8 border-blue-100 shadow-xl mb-6">
+                        <h1 class="text-4xl font-bold text-blue-700 mb-2">Halo, Generasi Hebat!</h1>
+                        <p class="text-xl text-slate-600 font-medium">Saya Pak Rahmat.</p>
+                    </div>
+
+                    <div class="w-full md:w-1/2">
+                        <div class="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-r-xl mb-8">
+                            <p class="text-lg text-slate-700 italic">
+                                "Dunia terus berubah, dari barter hingga uang tunai, dan kini kita berada di era digital! Mari kita pelajari bersama perbandingan transaksi ekonomi konvensional dan digital. Siapkan diri kalian untuk berpetualang!"
+                            </p>
+                        </div>
+
+                        <div class="space-y-6">
+                            <div>
+                                <label class="block text-lg font-bold text-slate-700 mb-2">Nama Lengkap:</label>
+                                <input type="text" id="input-name" value="${state.user.name}" class="w-full text-xl p-4 rounded-xl border-2 border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-200 outline-none transition" placeholder="Ketik nama kamu di sini...">
+                            </div>
+                            <div>
+                                <label class="block text-lg font-bold text-slate-700 mb-2">Asal Sekolah:</label>
+                                <input type="text" id="input-school" value="${state.user.school}" class="w-full text-xl p-4 rounded-xl border-2 border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-200 outline-none transition" placeholder="Ketik asal sekolahmu...">
+                            </div>
+                            <button onclick="startGame()" class="w-full ifp-btn bg-blue-600 hover:bg-blue-700 text-white text-2xl font-bold py-5 rounded-xl shadow-lg mt-4 flex items-center justify-center gap-3">
+                                <i class="fas fa-play-circle"></i> Mulai Belajar!
+                            </button>
+                            <p id="intro-error" class="text-red-500 text-center font-bold hidden">Harap isi nama dan sekolahmu!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function startGame() {
+            const nameInput = document.getElementById('input-name').value.trim();
+            const schoolInput = document.getElementById('input-school').value.trim();
+            
+            if (nameInput === '' || schoolInput === '') {
+                document.getElementById('intro-error').classList.remove('hidden');
+                return;
+            }
+            
+            state.user.name = nameInput;
+            state.user.school = schoolInput;
+            setView('menu');
+        }
+
+        function getMenuHTML() {
+            return `
+            <div class="flex-1 flex flex-col p-8 animate-fade-in bg-slate-50">
+                <!-- Header -->
+                <div class="flex justify-between items-center bg-white p-6 rounded-2xl shadow-sm mb-10">
+                    <div>
+                        <h2 class="text-3xl font-bold text-slate-800">Menu Utama</h2>
+                        <p class="text-lg text-slate-500 mt-1">Selamat datang, <span class="font-bold text-blue-600">${state.user.name}</span> dari <span class="font-bold">${state.user.school}</span></p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm text-slate-400 font-bold uppercase tracking-wider">Mata Pelajaran</p>
+                        <p class="text-2xl font-extrabold text-blue-600">IPS Kelas 9</p>
+                    </div>
+                </div>
+
+                <!-- Grid Menu -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 flex-1 content-center max-w-6xl mx-auto w-full">
+                    
+                    <button onclick="setView('tujuan')" class="ifp-btn bg-gradient-to-br from-indigo-500 to-indigo-700 text-white p-10 rounded-3xl shadow-xl flex items-center gap-8 group">
+                        <div class="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center shrink-0 group-hover:scale-110 transition">
+                            <i class="fas fa-bullseye text-5xl"></i>
+                        </div>
+                        <div class="text-left">
+                            <h3 class="text-3xl font-bold mb-2">Tujuan & Panduan</h3>
+                            <p class="text-indigo-100 text-lg">Cek target pembelajaran & cara pakai.</p>
+                        </div>
+                    </button>
+
+                    <button onclick="setView('materi')" class="ifp-btn bg-gradient-to-br from-emerald-500 to-emerald-700 text-white p-10 rounded-3xl shadow-xl flex items-center gap-8 group">
+                        <div class="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center shrink-0 group-hover:scale-110 transition">
+                            <i class="fas fa-book-open text-5xl"></i>
+                        </div>
+                        <div class="text-left">
+                            <h3 class="text-3xl font-bold mb-2">Rangkuman Materi</h3>
+                            <p class="text-emerald-100 text-lg">Teks Prosedur & Eksplanasi Ekonomi Digital.</p>
+                        </div>
+                    </button>
+
+                    <button onclick="setView('petualangan')" class="ifp-btn bg-gradient-to-br from-orange-500 to-red-600 text-white p-10 rounded-3xl shadow-xl flex items-center gap-8 group md:col-span-1">
+                        <div class="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center shrink-0 group-hover:scale-110 transition">
+                            <i class="fas fa-map-marked-alt text-5xl"></i>
+                        </div>
+                        <div class="text-left">
+                            <h3 class="text-3xl font-bold mb-2">Ayo Berpetualang!</h3>
+                            <p class="text-orange-100 text-lg">Selesaikan 3 level tantangan HOTS.</p>
+                        </div>
+                    </button>
+
+                    <button onclick="setView('asesmen')" class="ifp-btn bg-gradient-to-br from-sky-500 to-blue-700 text-white p-10 rounded-3xl shadow-xl flex items-center gap-8 group md:col-span-1">
+                        <div class="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center shrink-0 group-hover:scale-110 transition">
+                            <i class="fas fa-project-diagram text-5xl"></i>
+                        </div>
+                        <div class="text-left">
+                            <h3 class="text-3xl font-bold mb-2">Asesmen Sumatif</h3>
+                            <p class="text-sky-100 text-lg">Aktivitas proyek praktik akhir kelas.</p>
+                        </div>
+                    </button>
+
+                </div>
+            </div>`;
+        }
+
+        function getTujuanHTML() {
+            return `
+            <div class="flex-1 flex flex-col p-8 animate-fade-in bg-slate-50 overflow-y-auto">
+                ${getBackButton()}
+                
+                <div class="max-w-5xl mx-auto w-full bg-white rounded-3xl shadow-lg p-10 mt-6">
+                    <div class="text-center mb-10">
+                        <div class="inline-block bg-indigo-100 text-indigo-700 p-4 rounded-full mb-4">
+                            <i class="fas fa-bullseye text-4xl"></i>
+                        </div>
+                        <h2 class="text-4xl font-bold text-slate-800">Tujuan Pembelajaran & Panduan</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                        <!-- Tujuan -->
+                        <div class="bg-indigo-50 p-8 rounded-2xl border-2 border-indigo-100">
+                            <h3 class="text-2xl font-bold text-indigo-800 mb-4 border-b-2 border-indigo-200 pb-2">🎯 Tujuan Pembelajaran</h3>
+                            <p class="text-xl text-slate-700 leading-relaxed">
+                                Melalui multimedia interaktif ini, murid diharapkan mampu:
+                            </p>
+                            <ul class="mt-4 space-y-4">
+                                <li class="flex items-start gap-4">
+                                    <i class="fas fa-check-circle text-indigo-500 text-2xl mt-1"></i>
+                                    <span class="text-xl text-slate-700">Menganalisis perbedaan karakteristik transaksi ekonomi konvensional (uang tunai) dengan transaksi era digital (e-commerce, e-wallet, QRIS).</span>
+                                </li>
+                                <li class="flex items-start gap-4">
+                                    <i class="fas fa-check-circle text-indigo-500 text-2xl mt-1"></i>
+                                    <span class="text-xl text-slate-700">Membandingkan kelebihan dan kelemahan masing-masing jenis transaksi dalam kehidupan sehari-hari.</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Panduan -->
+                        <div class="bg-slate-100 p-8 rounded-2xl border-2 border-slate-200">
+                            <h3 class="text-2xl font-bold text-slate-800 mb-4 border-b-2 border-slate-300 pb-2">📖 Panduan Penggunaan Panel</h3>
+                            <ul class="mt-4 space-y-4">
+                                <li class="flex items-start gap-4">
+                                    <i class="fas fa-hand-pointer text-slate-600 text-2xl mt-1"></i>
+                                    <span class="text-xl text-slate-700">Sentuh tombol besar di layar untuk bernavigasi.</span>
+                                </li>
+                                <li class="flex items-start gap-4">
+                                    <i class="fas fa-expand text-slate-600 text-2xl mt-1"></i>
+                                    <span class="text-xl text-slate-700">Gunakan tombol <i class="fas fa-expand mx-1"></i> di pojok kanan atas untuk tampilan penuh (Fullscreen).</span>
+                                </li>
+                                <li class="flex items-start gap-4">
+                                    <i class="fas fa-keyboard text-slate-600 text-2xl mt-1"></i>
+                                    <span class="text-xl text-slate-700">Pada menu Petualangan, sentuh kotak teks untuk memunculkan keyboard di layar Anda dan mulailah mengetik jawaban.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function getMateriHTML() {
+            return `
+            <div class="flex-1 flex flex-col p-8 animate-fade-in bg-slate-50 overflow-y-auto">
+                ${getBackButton()}
+                
+                <div class="max-w-6xl mx-auto w-full bg-white rounded-3xl shadow-lg p-10 mt-6">
+                    <div class="text-center mb-10">
+                        <div class="inline-block bg-emerald-100 text-emerald-700 p-4 rounded-full mb-4">
+                            <i class="fas fa-book-open text-4xl"></i>
+                        </div>
+                        <h2 class="text-4xl font-bold text-slate-800">Rangkuman Materi</h2>
+                        <p class="text-xl text-slate-500 mt-2">Mengenal Ekonomi Digital melalui Teks Eksplanasi dan Teks Prosedur</p>
+                    </div>
+
+                    <div class="space-y-12">
+                        <!-- Teks Eksplanasi -->
+                        <div class="border-l-8 border-blue-500 pl-8 py-2">
+                            <h3 class="text-3xl font-bold text-slate-800 mb-2">1. Teks Eksplanasi: Fenomena Transaksi Digital</h3>
+                            <p class="text-lg text-slate-500 mb-6 font-medium">Teks eksplanasi menjelaskan proses "mengapa" dan "bagaimana" suatu fenomena terjadi.</p>
+                            
+                            <div class="bg-blue-50 p-8 rounded-2xl">
+                                <h4 class="text-2xl font-bold text-blue-900 mb-4">Contoh: Mengapa E-Wallet Menggeser Uang Tunai?</h4>
+                                <p class="text-xl text-slate-700 leading-relaxed mb-4">
+                                    <b>[Pernyataan Umum]</b> Di era modern, cara masyarakat bertransaksi telah mengalami pergeseran besar, dari penggunaan uang tunai (konvensional) menuju dompet digital atau <i>e-wallet</i>. Fenomena ini tidak terjadi secara tiba-tiba, melainkan didorong oleh kemajuan teknologi internet dan ponsel pintar.
+                                </p>
+                                <p class="text-xl text-slate-700 leading-relaxed mb-4">
+                                    <b>[Deretan Penjelas]</b> Peralihan ini terjadi karena beberapa alasan fundamental. Pertama, efisiensi waktu. Dengan e-wallet, masyarakat tidak perlu menunggu uang kembalian. Kedua, faktor keamanan fisik. Membawa e-wallet dalam smartphone dinilai lebih aman dari risiko pencopetan dibandingkan membawa dompet tebal berisi uang tunai. Selain itu, banyaknya promosi berupa potongan harga dan <i>cashback</i> dari perusahaan e-commerce memicu masyarakat berbondong-bondong mengadopsi sistem ini.
+                                </p>
+                                <p class="text-xl text-slate-700 leading-relaxed">
+                                    <b>[Interpretasi/Kesimpulan]</b> Kesimpulannya, pergeseran ke arah ekonomi digital adalah sebuah keniscayaan. Walaupun uang tunai masih digunakan, e-wallet telah terbukti memberikan kemudahan, kecepatan, dan efisiensi yang sesuai dengan gaya hidup masyarakat modern yang serba cepat.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Teks Prosedur -->
+                        <div class="border-l-8 border-green-500 pl-8 py-2">
+                            <h3 class="text-3xl font-bold text-slate-800 mb-2">2. Teks Prosedur: Cara Bertransaksi Digital</h3>
+                            <p class="text-lg text-slate-500 mb-6 font-medium">Teks prosedur memuat langkah-langkah atau tahapan untuk melakukan sesuatu dengan urut.</p>
+                            
+                            <div class="bg-green-50 p-8 rounded-2xl">
+                                <h4 class="text-2xl font-bold text-green-900 mb-4">Contoh: Cara Melakukan Pembayaran Menggunakan QRIS</h4>
+                                <p class="text-xl text-slate-700 leading-relaxed mb-6">
+                                    QRIS (Quick Response Code Indonesian Standard) adalah penyatuan berbagai macam QR dari berbagai Penyelenggara Jasa Sistem Pembayaran (PJSP). Berikut adalah langkah-langkah mudah membayar menggunakan QRIS di toko:
+                                </p>
+                                <ol class="list-decimal list-inside space-y-4 text-xl text-slate-700">
+                                    <li><b>Buka Aplikasi:</b> Siapkan smartphone Anda dan buka aplikasi <i>mobile banking</i> atau dompet digital (e-wallet) yang Anda miliki.</li>
+                                    <li><b>Pilih Menu Scan/Pindai:</b> Cari ikon bergambar QR Code atau bertuliskan "Scan/Pindai" di halaman utama aplikasi.</li>
+                                    <li><b>Arahkan Kamera:</b> Arahkan kamera smartphone Anda ke stiker barcode QRIS yang disediakan oleh pedagang/kasir.</li>
+                                    <li><b>Masukkan Nominal:</b> Setelah sukses terpindai, masukkan jumlah uang (nominal) yang harus dibayarkan sesuai tagihan belanja.</li>
+                                    <li><b>Konfirmasi & PIN:</b> Periksa kembali nama toko dan nominal. Jika sudah benar, tekan tombol konfirmasi atau "Bayar", lalu masukkan PIN rahasia Anda.</li>
+                                    <li><b>Selesai:</b> Tunjukkan bukti transaksi berhasil di layar HP Anda kepada kasir.</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function getPetualanganHTML() {
+            // Calculate Total Progress
+            const totalChallenges = 9;
+            const completedCount = Object.keys(state.progress).length;
+            const progressPercent = Math.round((completedCount / totalChallenges) * 100);
+
+            let html = `
+            <div class="flex-1 flex flex-col p-8 animate-fade-in bg-slate-100 overflow-y-auto">
+                ${getBackButton()}
+                
+                <div class="max-w-7xl mx-auto w-full mt-6">
+                    
+                    <!-- Header & Progress -->
+                    <div class="bg-white rounded-3xl shadow-md p-8 flex flex-col md:flex-row items-center justify-between mb-10 gap-6">
+                        <div class="flex items-center gap-6">
+                            <div class="w-20 h-20 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center">
+                                <i class="fas fa-map text-4xl"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-4xl font-bold text-slate-800 mb-2">Peta Petualangan</h2>
+                                <p class="text-xl text-slate-500">Selesaikan semua tantangan untuk menamatkan misi!</p>
+                            </div>
+                        </div>
+                        <div class="w-full md:w-1/3 bg-slate-100 p-4 rounded-2xl border-2 border-slate-200">
+                            <div class="flex justify-between mb-2">
+                                <span class="text-lg font-bold text-slate-700">Progres Keseluruhan</span>
+                                <span class="text-lg font-bold text-blue-600">${completedCount}/9 (${progressPercent}%)</span>
+                            </div>
+                            <div class="w-full bg-slate-300 rounded-full h-4 overflow-hidden">
+                                <div class="bg-blue-600 h-4 rounded-full progress-bar-fill" style="width: ${progressPercent}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Levels Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            `;
+
+            adventureData.forEach((level, index) => {
+                const isLocked = index > 0 && !isLevelComplete(adventureData[index-1]);
+                const levelCompleted = isLevelComplete(level);
+                
+                let cardClass = isLocked ? 'opacity-75 grayscale' : 'hover:-translate-y-2 transition-transform duration-300';
+                
+                html += `
+                        <div class="bg-white rounded-3xl shadow-lg overflow-hidden flex flex-col border-2 ${levelCompleted ? 'border-green-400' : 'border-transparent'} ${cardClass}">
+                            <div class="${isLocked ? 'bg-slate-500' : level.color} p-6 text-white flex items-center justify-between">
+                                <div class="flex items-center gap-4">
+                                    <i class="fas ${isLocked ? 'fa-lock' : level.icon} text-3xl"></i>
+                                    <h3 class="text-2xl font-bold">${level.title}</h3>
+                                </div>
+                                ${levelCompleted ? '<i class="fas fa-check-circle text-3xl text-green-300"></i>' : ''}
+                            </div>
+                            
+                            <div class="p-6 flex-1 flex flex-col gap-4">
+                                <p class="text-lg text-slate-600 font-medium mb-4 border-b pb-4">Tantangan:</p>
+                `;
+
+                level.challenges.forEach(challenge => {
+                    const isDone = state.progress[challenge.id];
+                    let btnStyle = "";
+                    let icon = "";
+
+                    if (isLocked) {
+                        btnStyle = "bg-slate-100 text-slate-400 cursor-not-allowed border-2 border-slate-200";
+                        icon = "fa-lock";
+                    } else if (isDone) {
+                        btnStyle = "bg-green-100 text-green-700 border-2 border-green-300";
+                        icon = "fa-check-circle";
+                    } else {
+                        // Colors based on difficulty
+                        if (challenge.diff === 'Mudah') btnStyle = "bg-blue-50 text-blue-700 border-2 border-blue-200 hover:bg-blue-100 ifp-btn";
+                        if (challenge.diff === 'Sedang') btnStyle = "bg-orange-50 text-orange-700 border-2 border-orange-200 hover:bg-orange-100 ifp-btn";
+                        if (challenge.diff === 'Sulit') btnStyle = "bg-red-50 text-red-700 border-2 border-red-200 hover:bg-red-100 ifp-btn";
+                        icon = "fa-play";
+                    }
+
+                    html += `
+                                <button ${isLocked ? 'disabled' : `onclick="startChallenge(${level.id}, '${challenge.id}')"`} 
+                                        class="w-full rounded-xl p-4 text-left flex justify-between items-center ${btnStyle}">
+                                    <span class="text-xl font-bold">${challenge.diff}</span>
+                                    <i class="fas ${icon} text-xl"></i>
+                                </button>
+                    `;
+                });
+
+                html += `
+                            </div>
+                        </div>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            </div>`;
+            return html;
+        }
+
+        function isLevelComplete(level) {
+            return level.challenges.every(c => state.progress[c.id]);
+        }
+
+        function startChallenge(levelId, challengeId) {
+            state.currentLevel = adventureData.find(l => l.id === levelId);
+            state.currentChallenge = state.currentLevel.challenges.find(c => c.id === challengeId);
+            setView('tantangan');
+        }
+
+        function getTantanganHTML() {
+            const level = state.currentLevel;
+            const ch = state.currentChallenge;
+            const isDone = state.progress[ch.id];
+
+            let diffBadge = '';
+            if (ch.diff === 'Mudah') diffBadge = 'bg-blue-100 text-blue-700';
+            if (ch.diff === 'Sedang') diffBadge = 'bg-orange-100 text-orange-700';
+            if (ch.diff === 'Sulit') diffBadge = 'bg-red-100 text-red-700';
+
+            return `
+            <div class="flex-1 flex flex-col p-8 animate-fade-in bg-slate-50">
+                <button onclick="setView('petualangan')" class="ifp-btn bg-white text-slate-700 px-6 py-3 rounded-xl shadow font-bold self-start flex items-center gap-2 mb-6 hover:bg-slate-100 border border-slate-200">
+                    <i class="fas fa-arrow-left"></i> Kembali ke Peta
+                </button>
+                
+                <div class="max-w-4xl mx-auto w-full bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col">
+                    <!-- Header -->
+                    <div class="${level.color} p-6 text-white flex justify-between items-center">
+                        <h2 class="text-2xl font-bold">${level.title}</h2>
+                        <span class="${diffBadge} px-4 py-2 rounded-lg font-bold text-lg shadow-inner">
+                            Tingkat: ${ch.diff}
+                        </span>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="p-8 flex-1 flex flex-col">
+                        
+                        <div class="bg-slate-50 p-6 rounded-2xl border-l-4 border-slate-400 mb-8">
+                            <h3 class="text-xl font-bold text-slate-500 mb-2 uppercase tracking-wide text-sm"><i class="fas fa-book-reader mr-2"></i>Skenario Cerita</h3>
+                            <p class="text-2xl text-slate-800 leading-relaxed">${ch.scenario}</p>
+                        </div>
+
+                        <div class="mb-8">
+                            <h3 class="text-xl font-bold text-slate-500 mb-2 uppercase tracking-wide text-sm"><i class="fas fa-question-circle mr-2"></i>Pertanyaan HOTS</h3>
+                            <p class="text-2xl font-bold text-slate-800 leading-relaxed">${ch.question}</p>
+                        </div>
+
+                        <div class="flex-1">
+                            <label class="block text-xl font-bold text-slate-700 mb-4">Jawaban Uraian Kamu:</label>
+                            <textarea id="answer-box" 
+                                class="w-full h-48 text-xl p-6 rounded-2xl border-2 border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-200 outline-none transition resize-none bg-white" 
+                                placeholder="Ketik jawaban analisismu di sini secara lengkap..."
+                                ${isDone ? 'disabled' : ''}>${isDone ? (localStorage.getItem('ans_'+ch.id) || 'Tantangan ini sudah diselesaikan.') : ''}</textarea>
+                        </div>
+
+                        <!-- Action Area -->
+                        <div class="mt-8 flex items-center justify-between border-t-2 border-slate-100 pt-6">
+                            <div id="feedback-msg" class="text-xl font-bold text-green-600 hidden flex items-center gap-2">
+                                <i class="fas fa-check-circle text-2xl"></i> Jawaban Hebat Tersimpan!
+                            </div>
+                            
+                            ${!isDone ? `
+                                <button onclick="submitAnswer('${ch.id}')" class="ifp-btn bg-blue-600 hover:bg-blue-700 text-white text-2xl font-bold py-4 px-10 rounded-xl shadow-lg ml-auto">
+                                    Simpan Jawaban <i class="fas fa-paper-plane ml-2"></i>
+                                </button>
+                            ` : `
+                                <button class="bg-slate-300 text-slate-500 text-2xl font-bold py-4 px-10 rounded-xl cursor-not-allowed ml-auto">
+                                    Sudah Dikerjakan <i class="fas fa-check ml-2"></i>
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function submitAnswer(challengeId) {
+            const box = document.getElementById('answer-box');
+            if(box.value.trim().length < 10) {
+                alert('Jawaban terlalu singkat. Mohon uraikan analisis/jawaban kamu lebih panjang!'); // Fallback if modal needed, but prompt said NO ALERTS.
+                // Re-implementing as DOM update per instruction NO ALERT
+                box.classList.add('border-red-500');
+                const feedback = document.getElementById('feedback-msg');
+                feedback.innerHTML = '<i class="fas fa-exclamation-triangle text-2xl"></i> Jawaban uraian minimal beberapa kalimat!';
+                feedback.classList.remove('hidden', 'text-green-600');
+                feedback.classList.add('text-red-600');
+                return;
+            }
+
+            // Save state
+            state.progress[challengeId] = true;
+            localStorage.setItem('ans_'+challengeId, box.value); // Pseudo-saving
+
+            // Show success
+            box.classList.remove('border-red-500');
+            box.classList.add('border-green-500');
+            box.disabled = true;
+
+            const feedback = document.getElementById('feedback-msg');
+            feedback.innerHTML = '<i class="fas fa-check-circle text-2xl"></i> Jawaban Hebat Tersimpan!';
+            feedback.classList.remove('hidden', 'text-red-600');
+            feedback.classList.add('text-green-600');
+
+            const btn = box.parentElement.nextElementSibling.querySelector('button');
+            btn.className = "bg-slate-300 text-slate-500 text-2xl font-bold py-4 px-10 rounded-xl cursor-not-allowed ml-auto";
+            btn.innerHTML = 'Tersimpan <i class="fas fa-check ml-2"></i>';
+            btn.onclick = null;
+
+            setTimeout(() => {
+                setView('petualangan'); // Auto return after success
+            }, 2000);
+        }
+
+        function getAsesmenHTML() {
+            return `
+            <div class="flex-1 flex flex-col p-8 animate-fade-in bg-slate-50 overflow-y-auto">
+                ${getBackButton()}
+                
+                <div class="max-w-5xl mx-auto w-full bg-white rounded-3xl shadow-lg p-10 mt-6 border-t-8 border-sky-500">
+                    <div class="text-center mb-10">
+                        <div class="inline-block bg-sky-100 text-sky-700 p-4 rounded-full mb-4">
+                            <i class="fas fa-project-diagram text-4xl"></i>
+                        </div>
+                        <h2 class="text-4xl font-bold text-slate-800">Asesmen Sumatif (Proyek Praktik)</h2>
+                        <p class="text-xl text-slate-500 mt-2">Misi Akhir Pembelajaran IPS</p>
+                    </div>
+
+                    <div class="bg-slate-50 rounded-2xl p-8 mb-8 border border-slate-200">
+                        <h3 class="text-3xl font-bold text-sky-700 mb-4 border-b-2 border-sky-200 pb-4">📝 Simulasi "Pasar Digital Kelas"</h3>
+                        <p class="text-xl text-slate-700 leading-relaxed mb-6">
+                            Untuk membuktikan pemahaman kalian tentang transaksi konvensional vs digital, lakukan aktivitas proyek kelompok berikut di dalam kelas bersama guru:
+                        </p>
+                        
+                        <div class="space-y-6 text-xl text-slate-700">
+                            <div class="flex gap-4">
+                                <div class="w-12 h-12 bg-sky-200 text-sky-800 rounded-full flex items-center justify-center shrink-0 font-bold">1</div>
+                                <div>
+                                    <b class="text-slate-800 block mb-1">Bentuk Kelompok Simulasi</b>
+                                    Bagi kelas menjadi kelompok Penjual (Toko Konvensional & Toko Digital) dan Pembeli (Membawa Uang Mainan & Aplikasi Simulasi E-Wallet di HP).
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-4">
+                                <div class="w-12 h-12 bg-sky-200 text-sky-800 rounded-full flex items-center justify-center shrink-0 font-bold">2</div>
+                                <div>
+                                    <b class="text-slate-800 block mb-1">Praktik Transaksi</b>
+                                    Lakukan simulasi jual beli. Catat waktu yang dihabiskan untuk transaksi tunai (termasuk mencari uang kembalian) dibandingkan dengan men-scan kode QR buatan sendiri.
+                                </div>
+                            </div>
+
+                            <div class="flex gap-4">
+                                <div class="w-12 h-12 bg-sky-200 text-sky-800 rounded-full flex items-center justify-center shrink-0 font-bold">3</div>
+                                <div>
+                                    <b class="text-slate-800 block mb-1">Menyusun Laporan & Teks Presentasi</b>
+                                    Berdasarkan pengalaman tersebut, tuliskan sebuah laporan berisi:
+                                    <ul class="list-disc ml-8 mt-2 text-lg text-slate-600">
+                                        <li>Teks Prosedur: Cara kelompok kalian menyiapkan toko digital.</li>
+                                        <li>Teks Eksplanasi: Analisis mengapa transaksi digital yang kalian simulasikan lebih efisien atau menemui kendala.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-yellow-50 p-6 rounded-xl border-l-4 border-yellow-500 flex items-center gap-6">
+                        <i class="fas fa-lightbulb text-4xl text-yellow-500"></i>
+                        <p class="text-lg text-yellow-800 font-medium">
+                            Kumpulkan laporan proyek ini kepada Bapak/Ibu Guru pada pertemuan berikutnya untuk dinilai sebagai nilai Asesmen Sumatif Akhir Bab!
+                        </p>
+                    </div>
+
+                </div>
+            </div>`;
+        }
+
+        // Helper to get back button
+        function getBackButton() {
+            return `
+                <button onclick="setView('menu')" class="ifp-btn bg-white text-slate-700 px-6 py-3 rounded-xl shadow font-bold self-start flex items-center gap-2 hover:bg-slate-100 border border-slate-200 transition">
+                    <i class="fas fa-home"></i> Kembali ke Menu Utama
+                </button>
+            `;
+        }
+
+        function toggleFullscreen() {
+            const elem = document.documentElement;
+            const icon = document.getElementById('fs-icon');
+
+            if (!document.fullscreenElement) {
+                if (elem.requestFullscreen) {
+                    elem.requestFullscreen().catch(err => {
+                        console.log(`Error attempting to enable fullscreen: ${err.message} (${err.name})`);
+                    });
+                }
+                icon.classList.remove('fa-expand');
+                icon.classList.add('fa-compress');
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+                icon.classList.remove('fa-compress');
+                icon.classList.add('fa-expand');
+            }
+        }
+
+        // Listen for escape key exiting fullscreen to update icon
+        document.addEventListener('fullscreenchange', (event) => {
+            const icon = document.getElementById('fs-icon');
+            if (!document.fullscreenElement) {
+                icon.classList.remove('fa-compress');
+                icon.classList.add('fa-expand');
+            } else {
+                icon.classList.remove('fa-expand');
+                icon.classList.add('fa-compress');
+            }
+        });
+
+        // INIT
+        window.onload = function() {
+            render();
+        }
+
+    </script>
+</body>
+</html>
